@@ -290,6 +290,9 @@ public:
     static bool are_framebuffers_supported() { return (s_framebuffers_type != EFramebufferType::Unknown); }
     static EFramebufferType get_framebuffers_type() { return s_framebuffers_type; }
     static std::string framebuffer_type_to_string(EFramebufferType type);
+    // Texture displacement port: stencil bits of the current framebuffer, and create_wxglcanvas()'s attributes.
+    static int stencil_bits();
+    static std::vector<int> wxglcanvas_attribs(EMSAAType msaa_type);
     static wxGLCanvas* create_wxglcanvas(wxWindow& parent, EMSAAType msaa_type = EMSAAType::Disabled);
     static const GLInfo& get_gl_info() { return s_gl_info; }
     static bool use_manually_generated_mipmaps() { return m_use_manually_generated_mipmaps; }

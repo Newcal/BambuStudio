@@ -44,6 +44,10 @@ std::pair<bool, std::string> GLShadersManager::init()
     valid &= append_shader("thumbnailWithColor", {glsl_version_prefix + "thumbnailWithColor.vs", glsl_version_prefix + "thumbnailWithColor.fs"});
     // used to render first layer for calibration
     valid &= append_shader("flat", { glsl_version_prefix + "flat.vs", glsl_version_prefix + "flat.fs"});
+    // Texture displacement (ported from OrcaSlicer). Not fatal: the gizmo falls back to its plain
+    // preview when these fail to build on a driver.
+    append_shader("texture_displacement_shaded", { glsl_version_prefix + "texture_displacement_shaded.vs", glsl_version_prefix + "texture_displacement_shaded.fs" });
+    append_shader("texture_displacement_uvcheck", { glsl_version_prefix + "texture_displacement_uvcheck.vs", glsl_version_prefix + "texture_displacement_uvcheck.fs" });
     valid &= append_shader("flat_instance", { glsl_version_prefix + "flat_instance.vs", glsl_version_prefix + "flat.fs"});
     // used to render printbed
     valid &= append_shader("printbed", { glsl_version_prefix + "printbed.vs", glsl_version_prefix + "printbed.fs"});

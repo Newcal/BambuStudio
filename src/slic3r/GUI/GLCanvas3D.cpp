@@ -2974,6 +2974,9 @@ void GLCanvas3D::mark_context_dirty()
     m_dirty_context = true;
 }
 
+// Texture displacement port: see is_frame_in_progress().
+int GLCanvas3D::s_frames_in_progress = 0;
+
 void GLCanvas3D::render(bool only_init)
 {
     if (m_in_render) {
@@ -2983,7 +2986,8 @@ void GLCanvas3D::render(bool only_init)
     }
 
     m_in_render = true;
-    Slic3r::ScopeGuard in_render_guard([this]() { m_in_render = false; });
+    ++s_frames_in_progress;
+    Slic3r::ScopeGuard in_render_guard([this]() { m_in_render = false; --s_frames_in_progress; });
     (void)in_render_guard;
 
     if (m_canvas == nullptr)

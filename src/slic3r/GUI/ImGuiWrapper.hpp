@@ -160,6 +160,9 @@ public:
     bool bbl_checkbox(const wxString &label, bool &value, bool enabled = true, bool b_dark_mode = false);
     bool bbl_radio_button(const char *label, bool active);
     bool bbl_sliderin(const char *label, int *v, int v_min, int v_max, const char *format = "%d", ImGuiSliderFlags flags = 0);
+    // OrcaSlicer UI automation hooks used by the ported texture displacement gizmo; no-ops here.
+    void record_named_item(const std::string& /*name*/, const char* /*kind*/ = "button", int /*checked*/ = -1) {}
+    void record_named_item(const std::string& /*name*/, const char* /*kind*/, const ImVec2& /*min*/, const ImVec2& /*max*/, int /*checked*/ = -1) {}
     static void text(const char *label);
     static void text(const std::string &label);
     static void text(const wxString &label);

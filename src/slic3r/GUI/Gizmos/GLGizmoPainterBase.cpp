@@ -87,6 +87,11 @@ Transform3d GLGizmoPainterBase::get_volume_world_matrix(const Selection &selecti
 
 void GLGizmoPainterBase::render_triangles(const Selection& selection) const
 {
+    render_triangles(selection, std::vector<const ModelVolume*>{});
+}
+
+void GLGizmoPainterBase::render_triangles(const Selection& selection, const std::vector<const ModelVolume*>& skip) const
+{
     const auto& shader = wxGetApp().get_shader("gouraud");
     if (! shader)
         return;
@@ -105,6 +110,8 @@ void GLGizmoPainterBase::render_triangles(const Selection& selection) const
             continue;
 
         ++mesh_id;
+        if (std::find(skip.begin(), skip.end(), mv) != skip.end())
+            continue;
 
         const Transform3d trafo_matrix = get_volume_world_matrix(selection, mo, mv, volume_id);
 

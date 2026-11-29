@@ -766,6 +766,9 @@ public:
     GLCanvas3D* canvas3D();
     const GLCanvas3D * canvas3D() const;
     GLCanvas3D* get_current_canvas3D(bool exclude_preview = false);
+    // Texture displacement UV editor, hosted in a floating tool window (built on first use).
+    class UVEditorCanvas* get_uv_editor_canvas();
+    void show_uv_editor(bool show);
     bool        get_preview_min_max_value_of_option(int index, float &_min, float &_max);
     int         get_gcode_layers_count();
     GLCanvas3D* get_view3D_canvas3D();
@@ -1170,6 +1173,8 @@ public:
 
 private:
     struct priv;
+    wxFrame*                    m_uv_editor_frame{ nullptr };
+    class UVEditorPanel*        m_uv_editor_panel{ nullptr };
     std::unique_ptr<priv> p;
     std::string           m_3mf_path;
     // Set true during PopupMenu() tracking to suppress immediate error message boxes.

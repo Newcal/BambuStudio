@@ -16,7 +16,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Queue rather than cancel: an interrupted run would throw away an hours-long deps build.
+  cancel-in-progress: false
 
 jobs:
   build:

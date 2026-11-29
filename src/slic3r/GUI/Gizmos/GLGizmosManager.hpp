@@ -83,6 +83,7 @@ public:
         Seam,
         BrimEars,
         FuzzySkin,
+        TextureDisplacement,
         Measure,
         Simplify,
         SlaSupports,

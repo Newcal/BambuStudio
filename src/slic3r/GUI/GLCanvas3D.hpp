@@ -617,6 +617,8 @@ private:
 #endif
     unsigned int m_last_w, m_last_h;
     bool m_in_render;
+    // How many canvases are inside render() right now - see is_frame_in_progress().
+    static int s_frames_in_progress;
     wxTimer m_timer;
     wxTimer m_timer_set_color;
     int m_color_input_value = -1;
@@ -871,6 +873,9 @@ public:
     void requires_check_outside_state() { m_requires_check_outside_state = true; }
 
     bool is_in_same_model_object(const std::vector<int> volume_ids);
+    // True while any 3D canvas is inside render(). Other surfaces sharing the GL context (the UV editor
+    // canvas) check this before making themselves current mid-frame.
+    static bool is_frame_in_progress() { return s_frames_in_progress > 0; }
     unsigned int get_volumes_count() const;
     const GLVolumeCollection& get_volumes() const { return m_volumes; }
     void reset_volumes(bool set_notice = true);

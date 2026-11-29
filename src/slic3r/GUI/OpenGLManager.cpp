@@ -832,6 +832,45 @@ std::string OpenGLManager::framebuffer_type_to_string(EFramebufferType type)
     }
 }
 
+int OpenGLManager::stencil_bits()
+{
+    GLint bits = 0;
+    ::glGetError(); // drop anything pending, so the check below sees only this query
+    ::glGetIntegerv(GL_STENCIL_BITS, &bits); // compatibility profiles
+    if (::glGetError() != GL_NO_ERROR) {
+        bits = 0;
+        GLint fbo = 0;
+        ::glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &fbo);
+        // The default framebuffer names its stencil buffer, a framebuffer object its stencil attachment.
+        ::glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, fbo == 0 ? GL_STENCIL : GL_STENCIL_ATTACHMENT,
+                                                GL_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE, &bits);
+        ::glGetError();
+    }
+    return std::max(0, int(bits));
+}
+
+std::vector<int> OpenGLManager::wxglcanvas_attribs(EMSAAType msaa_type)
+{
+    // Same list as create_wxglcanvas(), so a second canvas sharing the app's context gets the same pixel format.
+    const uint8_t msaa_samples = can_multisample() ? get_msaa_samples(msaa_type) : 0;
+    return {
+        WX_GL_RGBA,
+        WX_GL_DOUBLEBUFFER,
+        WX_GL_MIN_RED,          8,
+        WX_GL_MIN_GREEN,        8,
+        WX_GL_MIN_BLUE,         8,
+        WX_GL_MIN_ALPHA,        8,
+        WX_GL_DEPTH_SIZE,       24,
+        WX_GL_STENCIL_SIZE,     8,
+        WX_GL_SAMPLE_BUFFERS,   msaa_samples > 0 ? GL_TRUE : GL_FALSE,
+        WX_GL_SAMPLES,          msaa_samples,
+#ifndef __APPLE__
+        WX_GL_CORE_PROFILE,
+#endif
+        0
+    };
+}
+
 wxGLCanvas* OpenGLManager::create_wxglcanvas(wxWindow& parent, EMSAAType msaa_type)
 {
     const uint8_t msaa_samples = get_msaa_samples(msaa_type);

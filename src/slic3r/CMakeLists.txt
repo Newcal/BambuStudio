@@ -19,6 +19,8 @@ set(SLIC3R_GUI_SOURCES
     GUI/Widgets/NozzleChipButton.cpp
     GUI/Widgets/NozzleChipButton.hpp
     GUI/Widgets/CheckBox.cpp
+    GUI/Widgets/LabeledCheckBox.cpp
+    GUI/Widgets/LabeledCheckBox.hpp
     GUI/Widgets/CheckBox.hpp
     GUI/Widgets/RadioBox.hpp
     GUI/Widgets/RadioBox.cpp
@@ -217,6 +219,10 @@ set(SLIC3R_GUI_SOURCES
     GUI/Gizmos/GLGizmoMmuSegmentation.cpp
     GUI/Gizmos/GLGizmoMmuSegmentation.hpp
     GUI/Gizmos/GLGizmoFuzzySkin.cpp
+    GUI/Gizmos/GLGizmoTextureDisplacement.cpp
+    GUI/Gizmos/GLGizmoTextureDisplacement.hpp
+    GUI/Gizmos/GLGizmoUtils.cpp
+    GUI/Gizmos/GLGizmoUtils.hpp
     GUI/Gizmos/GLGizmoFuzzySkin.hpp
     GUI/Gizmos/GLGizmoFaceDetector.cpp
     GUI/Gizmos/GLGizmoFaceDetector.hpp
@@ -250,6 +256,14 @@ set(SLIC3R_GUI_SOURCES
     GUI/GLModel.cpp
     GUI/GLTexture.hpp
     GUI/GLTexture.cpp
+    GUI/AnimatedTexture.cpp
+    GUI/AnimatedTexture.hpp
+    GUI/TextureLibrary.cpp
+    GUI/TextureLibrary.hpp
+    GUI/TextureProjectorFrame.cpp
+    GUI/TextureProjectorFrame.hpp
+    GUI/UVEditorCanvas.cpp
+    GUI/UVEditorCanvas.hpp
     GUI/GLToolbar.hpp
     GUI/GLToolbar.cpp
     GUI/GuiColor.cpp
@@ -508,6 +522,14 @@ set(SLIC3R_GUI_SOURCES
     GUI/Jobs/ThreadSafeQueue.hpp
     GUI/Jobs/PlaterWorker.hpp
     GUI/Jobs/EmbossJob.cpp
+    GUI/Jobs/TextureDisplacementBakeJob.cpp
+    GUI/Jobs/TextureDisplacementBakeJob.hpp
+    GUI/Jobs/TextureDisplacementDebugJob.cpp
+    GUI/Jobs/TextureDisplacementDebugJob.hpp
+    GUI/Jobs/TextureDisplacementPrepareJob.cpp
+    GUI/Jobs/TextureDisplacementPrepareJob.hpp
+    GUI/Jobs/TextureDisplacementPreviewJob.cpp
+    GUI/Jobs/TextureDisplacementPreviewJob.hpp
     GUI/Jobs/EmbossJob.hpp
     GUI/Jobs/PlaterJob.hpp
     GUI/Jobs/PlaterJob.cpp
