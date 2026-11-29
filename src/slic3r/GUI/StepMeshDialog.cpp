@@ -250,6 +250,32 @@ StepMeshDialog::StepMeshDialog(wxWindow* parent, Slic3r::Step& file, double line
     check_sizer->Add(m_split_compound_checkbox, 0, wxALIGN_LEFT);
     bSizer->Add(check_sizer, 1, wxEXPAND | wxLEFT | wxRIGHT, LEFT_RIGHT_PADING);
 
+    // meshStep-style uniform remesh (CNC Kitchen's meshStep): evens out OCCT's long slivers on curved
+    // faces so arcs print without visible facet steps and texture displacement has even vertices.
+    wxBoxSizer* remesh_sizer = new wxBoxSizer(wxHORIZONTAL);
+    m_uniform_remesh_checkbox = new wxCheckBox(this, wxID_ANY, _L("Uniform remesh (smooth curved faces), edge length mm") + ": ",
+                                               wxDefaultPosition, wxDefaultSize, 0);
+    m_uniform_remesh_checkbox->SetForegroundColour(StateColor::darkModeColorFor(FONT_COLOR));
+    m_uniform_remesh_checkbox->SetValue(wxGetApp().app_config->get_bool("step_uniform_remesh"));
+    m_uniform_remesh_checkbox->SetToolTip(_L("After tessellation, rebuild each solid with evenly sized triangles of about this edge length. "
+                                             "Sharp edges are kept. Smaller values give smoother curves and more triangles; 0.3 to 0.8 mm suits FDM."));
+    std::string remesh_edge = wxGetApp().app_config->get("step_uniform_remesh_edge");
+    if (remesh_edge.empty())
+        remesh_edge = "0.5";
+    m_uniform_remesh_input = new ::TextInput(this, wxString::FromUTF8(remesh_edge), wxEmptyString, wxEmptyString, wxDefaultPosition,
+                                             wxSize(TEXT_CTRL_WIDTH, -1), wxTE_CENTER);
+    m_uniform_remesh_input->GetTextCtrl()->SetFont(Label::Body_12);
+    m_uniform_remesh_input->GetTextCtrl()->SetValidator(wxTextValidator(wxFILTER_NUMERIC));
+    m_uniform_remesh_input->Enable(m_uniform_remesh_checkbox->GetValue());
+    m_uniform_remesh_checkbox->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent& e) {
+        m_uniform_remesh_input->Enable(m_uniform_remesh_checkbox->GetValue());
+        e.Skip();
+    });
+    remesh_sizer->Add(m_uniform_remesh_checkbox, 0, wxALIGN_CENTER_VERTICAL);
+    remesh_sizer->AddStretchSpacer(1);
+    remesh_sizer->Add(m_uniform_remesh_input, 0, wxALIGN_RIGHT | wxLEFT, FromDIP(5));
+    bSizer->Add(remesh_sizer, 1, wxEXPAND | wxLEFT | wxRIGHT, LEFT_RIGHT_PADING);
+
     wxBoxSizer* mesh_face_number_sizer = new wxBoxSizer(wxHORIZONTAL);
     wxStaticText *mesh_face_number_title = new wxStaticText(this, wxID_ANY, _L("Number of triangular facets") + ": ");
     mesh_face_number_title->SetForegroundColour(StateColor::darkModeColorFor(FONT_COLOR));
@@ -288,6 +314,9 @@ StepMeshDialog::StepMeshDialog(wxWindow* parent, Slic3r::Step& file, double line
             wxGetApp().app_config->set_bool("is_split_compound", m_split_compound_checkbox->GetValue());
             wxGetApp().app_config->set("linear_defletion", float_to_string_decimal_point(get_linear_defletion(), 3));
             wxGetApp().app_config->set("angle_defletion", float_to_string_decimal_point(get_angle_defletion(), 2));
+            wxGetApp().app_config->set_bool("step_uniform_remesh", m_uniform_remesh_checkbox->GetValue());
+            wxGetApp().app_config->set("step_uniform_remesh_edge", into_u8(m_uniform_remesh_input->GetTextCtrl()->GetValue()));
+            m_file.set_uniform_remesh(get_uniform_remesh_edge());
 
             log_step_tree_structure();
             EndModal(wxID_OK);
@@ -404,4 +433,14 @@ void StepMeshDialog::update_mesh_number_text()
             }
         }));
     }
+}
+double StepMeshDialog::get_uniform_remesh_edge() const
+{
+    if (m_uniform_remesh_checkbox == nullptr || !m_uniform_remesh_checkbox->GetValue())
+        return 0.;
+    double v = 0.;
+    if (!m_uniform_remesh_input->GetTextCtrl()->GetValue().ToDouble(&v))
+        return 0.;
+    // Below 0.05 mm the triangle count explodes for no visible gain on an FDM print.
+    return v >= 0.05 ? v : 0.;
 }

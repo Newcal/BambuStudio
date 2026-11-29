@@ -1,6 +1,8 @@
 #include "../libslic3r.h"
 #include "../Model.hpp"
 #include "../TriangleMesh.hpp"
+#include "../MeshBoolean.hpp"
+#include <optional>
 #include "libslic3r/Thread.hpp"
 
 #include "STEP.hpp"
@@ -872,6 +874,27 @@ Step::Step_Status Step::mesh(Model* model,
             }
         }
 
+        // meshStep-style uniform remesh: OCCT's curvature-adaptive tessellation leaves long slivers on
+        // curved faces, visible as angular steps on prints and a poor base for texture displacement.
+        // An isotropic remesh to a uniform edge length (sharp edges kept) evens that out.
+        std::vector<std::optional<TriangleMesh>> remeshed(stl.size());
+        if (m_uniform_remesh_edge > 0.) {
+            tbb::parallel_for(tbb::blocked_range<size_t>(0, stl.size()), [&](const tbb::blocked_range<size_t>& range) {
+                for (size_t i = range.begin(); i < range.end(); ++i) {
+                    if (cb_cancel || stl[i].stats.number_of_facets == 0)
+                        continue;
+                    TriangleMesh src;
+                    src.from_stl(stl[i]);
+                    indexed_triangle_set its = MeshBoolean::cgal::remesh_isotropic(src.its, m_uniform_remesh_edge,
+                                                                                   /* iterations */ 3, /* sharp deg */ 30.0,
+                                                                                   /* relaxation */ 3);
+                    if (!its.indices.empty())
+                        remeshed[i] = TriangleMesh(std::move(its));
+                }
+            });
+            BOOST_LOG_TRIVIAL(info) << "STEP mesh: uniform remesh to " << m_uniform_remesh_edge << " mm done";
+        }
+
         for (const std::string& object_key : object_order) {
             if (cb_cancel)
                 return;
@@ -888,7 +911,10 @@ Step::Step_Status Step::mesh(Model* model,
 
             for (size_t solid_idx : object_to_solid_indices[object_key]) {
                 TriangleMesh triangle_mesh;
-                triangle_mesh.from_stl(stl[solid_idx]);
+                if (remeshed[solid_idx])
+                    triangle_mesh = std::move(*remeshed[solid_idx]);
+                else
+                    triangle_mesh.from_stl(stl[solid_idx]);
                 ModelVolume* new_volume = new_object->add_volume(std::move(triangle_mesh));
                 new_volume->name = namedSolids[solid_idx].name;
                 new_volume->source.input_file = m_path.c_str();

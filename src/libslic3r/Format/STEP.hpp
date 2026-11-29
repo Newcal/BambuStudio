@@ -135,7 +135,12 @@ public:
     void update_process(int load_stage, int current, int total, bool& cancel);
     const std::vector<std::string>& get_unclosed_shells() const { return m_unclosed_shells; }
     bool has_unit() const { return m_has_unit; }
+    // meshStep-style post-process (CNC Kitchen's meshStep): after OCCT tessellation, isotropically
+    // remesh every solid to this target edge length in mm, keeping sharp edges. 0 disables.
+    void   set_uniform_remesh(double edge_length_mm) { m_uniform_remesh_edge = edge_length_mm; }
+    double uniform_remesh() const { return m_uniform_remesh_edge; }
 private:
+    double m_uniform_remesh_edge{ 0. };
     std::string m_path;
     ImportStepProgressFn m_stepFn;
     StepIsUtf8Fn m_utf8Fn;

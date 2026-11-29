@@ -13172,6 +13172,8 @@ std::vector<size_t> Plater::priv::load_files(const std::vector<fs::path>& input_
                                 linear_value = linear;
                                 angle_value = angle;
                                 is_split = split_compound;
+                                if (wxGetApp().app_config->get_bool("step_uniform_remesh"))
+                                    file.set_uniform_remesh(std::max(0.05, string_to_double_decimal_point(wxGetApp().app_config->get("step_uniform_remesh_edge"))));
                                 return 1;
                             }
                             is_user_cancel = true;
@@ -16036,6 +16038,8 @@ bool Plater::priv::replace_volume_with_stl(int object_idx, int volume_idx, const
                         linear_value = linear;
                         angle_value = angle;
                         is_split = split_compound;
+                        if (wxGetApp().app_config->get_bool("step_uniform_remesh"))
+                            file.set_uniform_remesh(std::max(0.05, string_to_double_decimal_point(wxGetApp().app_config->get("step_uniform_remesh_edge"))));
                         return 1;
                     }
                     return -1;

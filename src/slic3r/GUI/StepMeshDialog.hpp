@@ -40,6 +40,10 @@ private:
     Button* m_button_cancel = nullptr;
     wxCheckBox* m_checkbox = nullptr;
     wxCheckBox* m_split_compound_checkbox = nullptr;
+    // meshStep-style uniform remesh after tessellation.
+    wxCheckBox* m_uniform_remesh_checkbox = nullptr;
+    ::TextInput* m_uniform_remesh_input = nullptr;
+    double get_uniform_remesh_edge() const;
     wxString m_linear_last;
     wxString m_angle_last;
     wxStaticText* mesh_face_number_text;
