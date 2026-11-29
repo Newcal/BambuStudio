@@ -124,11 +124,11 @@ jobs:
             brew install automake texinfo nasm yasm x264
             brew uninstall --ignore-dependencies zstd
             brew unlink cmake || true
-            brew tap-new $USER/old-cmake
-            brew extract --version=3.31.0 cmake $USER/old-cmake
-            brew install $USER/old-cmake/cmake@3.31.0
-            brew link --overwrite cmake@3.31.0
-            brew pin cmake@3.31.0
+            # Homebrew no longer clones homebrew/core, so `brew extract` fails. Use Kitware's CMake 3.31 build.
+            curl -fsSL -o /tmp/cmake.tar.gz https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-macos-universal.tar.gz
+            tar -xzf /tmp/cmake.tar.gz -C /tmp
+            export PATH="/tmp/cmake-3.31.6-macos-universal/CMake.app/Contents/bin:$PATH"
+            cmake --version
             ./BuildMac.sh -d -x -a x86_64 -t 10.15 -1
             for arch in x86_64; do
                 (cd "${{ github.workspace }}/deps/build/${arch}" && \
@@ -143,11 +143,11 @@ jobs:
             brew install automake texinfo nasm yasm x264
             brew uninstall --ignore-dependencies zstd
             brew unlink cmake || true
-            brew tap-new $USER/old-cmake
-            brew extract --version=3.31.0 cmake $USER/old-cmake
-            brew install $USER/old-cmake/cmake@3.31.0
-            brew link --overwrite cmake@3.31.0
-            brew pin cmake@3.31.0
+            # Homebrew no longer clones homebrew/core, so `brew extract` fails. Use Kitware's CMake 3.31 build.
+            curl -fsSL -o /tmp/cmake.tar.gz https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-macos-universal.tar.gz
+            tar -xzf /tmp/cmake.tar.gz -C /tmp
+            export PATH="/tmp/cmake-3.31.6-macos-universal/CMake.app/Contents/bin:$PATH"
+            cmake --version
             ./BuildMac.sh -d -x -a universal -t 10.15 -1
             for arch in arm64 x86_64; do
                 (cd "${{ github.workspace }}/deps/build/${arch}" && \

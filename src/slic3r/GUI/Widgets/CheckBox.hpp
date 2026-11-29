@@ -14,6 +14,7 @@ public:
 	void SetValue(bool value) override;
 
 	void SetHalfChecked(bool value = true);
+	bool IsHalfChecked() const { return m_half_checked; }
 
 	void Rescale();
 
