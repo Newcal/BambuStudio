@@ -122,7 +122,9 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: |
             brew install automake texinfo nasm yasm x264
-            brew uninstall --ignore-dependencies zstd
+            # Unlink (not uninstall): Homebrew's own curl links libzstd, so an uninstall leaves brew unable to
+            # download anything afterwards, including the zstd reinstall below.
+            brew unlink zstd || true
             brew unlink cmake || true
             # Homebrew no longer clones homebrew/core, so `brew extract` fails. Use Kitware's CMake 3.31 build.
             curl -fsSL -o /tmp/cmake.tar.gz https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-macos-universal.tar.gz
@@ -134,14 +136,16 @@ jobs:
                 (cd "${{ github.workspace }}/deps/build/${arch}" && \
                 find . -mindepth 1 -maxdepth 1 ! -name 'BambuStudio_deps' -exec rm -rf {} +)
             done
-            brew install zstd
+            brew link zstd || brew install zstd
       
       - name: Build on Mac ${{ inputs.arch }}
         if: inputs.os == 'macos-15' || inputs.os == 'macos-26'
         working-directory: ${{ github.workspace }}
         run: |
             brew install automake texinfo nasm yasm x264
-            brew uninstall --ignore-dependencies zstd
+            # Unlink (not uninstall): Homebrew's own curl links libzstd, so an uninstall leaves brew unable to
+            # download anything afterwards, including the zstd reinstall below.
+            brew unlink zstd || true
             brew unlink cmake || true
             # Homebrew no longer clones homebrew/core, so `brew extract` fails. Use Kitware's CMake 3.31 build.
             curl -fsSL -o /tmp/cmake.tar.gz https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-macos-universal.tar.gz
@@ -153,7 +157,7 @@ jobs:
                 (cd "${{ github.workspace }}/deps/build/${arch}" && \
                 find . -mindepth 1 -maxdepth 1 ! -name 'BambuStudio_deps' -exec rm -rf {} +)
             done
-            brew install zstd
+            brew link zstd || brew install zstd
 
       - name: pack deps on Macos
         if: inputs.os == 'macos-15-intel' || inputs.os == 'macos-15' || inputs.os == 'macos-26'

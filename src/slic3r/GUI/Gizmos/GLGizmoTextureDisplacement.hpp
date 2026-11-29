@@ -23,7 +23,7 @@
 #include <cstdint>
 #include <functional>
 #include "libslic3r/Point.hpp"
-#include <imgui.h>
+#include <imgui/imgui.h>
 #include <map>
 #include <future>
 #include <memory>

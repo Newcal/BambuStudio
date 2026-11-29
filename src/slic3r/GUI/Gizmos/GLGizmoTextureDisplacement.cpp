@@ -49,7 +49,7 @@
 #include <future>
 #include <cstdio>
 #include <GL/glew.h>
-#include <imgui.h>
+#include <imgui/imgui.h>
 #include "libslic3r/Point.hpp"
 #include "libslic3r/TriangleSelector.hpp"
 #include <memory>

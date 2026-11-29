@@ -6,7 +6,7 @@
 #include <vector>
 #include <string>
 #include <wx/string.h>
-#include "imgui.h"
+#include <imgui/imgui.h>
 
 namespace Slic3r::GUI {
 

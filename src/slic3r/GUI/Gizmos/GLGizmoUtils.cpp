@@ -6,7 +6,7 @@
 #include "slic3r/GUI/GLCanvas3D.hpp"
 #include "slic3r/GUI/I18N.hpp"
 
-#include <imgui.h>
+#include <imgui/imgui.h>
 #include <algorithm>
 #include <utility>
 #include <vector>
