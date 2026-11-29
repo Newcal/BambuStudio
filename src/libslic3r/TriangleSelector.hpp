@@ -9,6 +9,7 @@
 #include <vector>
 #include "Point.hpp"
 #include "TriangleMesh.hpp"
+#include "TriangleSplittingData.hpp"
 #include "libslic3r/Model.hpp"
 
 namespace Slic3r {
@@ -250,13 +251,23 @@ public:
                                       bool                 propagate,                  // if bucket fill is propagated to neighbor faces or if it fills the only facet of the modified mesh that the hit point belongs to.
                                       bool                 force_reselection = false); // force reselection of the triangle mesh even in cases that mouse is pointing on the selected triangle
 
+    // Compatibility with the OrcaSlicer / PrusaSlicer 2.8 serialization API (texture displacement
+    // port); see TriangleSplittingData.hpp.
+    using SerializedData           = Slic3r::TriangleSerializedData;
+    using TriangleBitStreamMapping = Slic3r::TriangleBitStreamMapping;
+    using TriangleSplittingData    = Slic3r::TriangleSplittingData;
+    static bool          has_facets(const TriangleSplittingData &data, EnforcerBlockerType test_state) { return has_facets(data.to_pair(), test_state); }
+    TriangleSplittingData serialize_splitting() const { return TriangleSplittingData(this->serialize()); }
+    void deserialize(const TriangleSplittingData &data, bool needs_reset = true, EnforcerBlockerType max_ebt = EnforcerBlockerType::ExtruderMax)
+    { this->deserialize(data.to_pair(), needs_reset, max_ebt); }
+
     bool                 has_facets(EnforcerBlockerType state) const;
     static bool          has_facets(const std::pair<std::vector<std::pair<int, int>>, std::vector<bool>> &data, EnforcerBlockerType test_state);
     int                  num_facets(EnforcerBlockerType state) const;
     // Get facets at a given state. Don't triangulate T-joints.
     indexed_triangle_set get_facets(EnforcerBlockerType state) const;
     // Get facets at a given state. Triangulate T-joints.
-    indexed_triangle_set get_facets_strict(EnforcerBlockerType state) const;
+    indexed_triangle_set get_facets_strict(EnforcerBlockerType state, std::vector<int> *out_source = nullptr) const;
     // Get edges around the selected area by seed fill.
     std::vector<Vec2i> get_seed_fill_contour() const;
     indexed_triangle_set get_seed_fill_mesh(int& state) const;

@@ -349,6 +349,19 @@ Model Model::read_from_file(const std::string&                                  
         ObjParser::MtlData      mtl_data;
         result = load_obj(input_file.c_str(), &model, obj_info, message, nullptr, (is_xxx && *is_xxx) ? true : false, &mtl_data);
         if (result){
+            // Texture displacement: keep the OBJ's own UV layout (three per triangle, V flipped to
+            // image row order) so the ModelUV projection can texture on the artist's layout.
+            if (!obj_info.uvs.empty() && !model.objects.empty() && !model.objects.back()->volumes.empty()) {
+                ModelVolume                &volume = *model.objects.back()->volumes[0];
+                const indexed_triangle_set &its    = volume.mesh().its;
+                if (obj_info.uvs.size() == its.indices.size()) {
+                    volume.texture_uv.resize(its.indices.size() * 3);
+                    for (size_t fi = 0; fi < obj_info.uvs.size(); ++fi)
+                        for (int k = 0; k < 3; ++k)
+                            volume.texture_uv[fi * 3 + size_t(k)] =
+                                Vec2f(obj_info.uvs[fi][size_t(k)].x(), 1.f - obj_info.uvs[fi][size_t(k)].y());
+                }
+            }
             if (obj_info.has_uv_png && !obj_info.uvs.empty() && !model.objects.empty()) {
                 // Same mapping as AssimpImport: (x, y, z) -> (x, -z, y).
                 // +Y up goes to +Z up, and +Z forward goes to scene front (-Y).
@@ -3276,6 +3289,11 @@ void ModelVolume::reset_extra_facets() {
     this->fuzzy_skin_facets.reset();
     this->seam_facets.reset();
     this->mmu_segmentation_facets.reset();
+    // Texture displacement paint is recorded against the old topology and has no remap yet, so it
+    // is dropped together with the UV channel (indexed by triangle) rather than left mismatched.
+    for (int i = 0; i < int(TEXTURE_DISPLACEMENT_MAX_LAYERS); ++i)
+        this->texture_displacement_facet(i).reset();
+    this->reset_texture_uv();
 }
 
 // ---- BBS: best-effort paint re-projection across mesh-rebuilding ops ----------
@@ -3874,6 +3892,8 @@ void ModelVolume::assign_new_unique_ids_recursive()
     fuzzy_skin_facets.set_new_unique_id();
     seam_facets.set_new_unique_id();
     mmu_segmentation_facets.set_new_unique_id();
+    for (int i = 0; i < int(TEXTURE_DISPLACEMENT_MAX_LAYERS); ++i)
+        texture_displacement_facet(i).set_new_unique_id();
 }
 
 void ModelVolume::rotate(double angle, Axis axis)
