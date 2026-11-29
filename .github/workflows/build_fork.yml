@@ -1,0 +1,36 @@
+name: Build fork (macOS + Linux)
+
+# Fork build for the texture displacement / meshStep work. Only the runners we need,
+# triggered by pushes to feature branches or by hand.
+on:
+  push:
+    branches:
+      - 'feature/**'
+    paths:
+      - 'deps/**'
+      - 'src/**'
+      - '**/CMakeLists.txt'
+      - 'resources/**'
+      - '.github/workflows/build_*.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: ubuntu-24.04
+    uses: ./.github/workflows/build_check_cache.yml
+    with:
+      os: ${{ matrix.os }}
+      arch: ${{ matrix.arch }}
+      build-deps-only: false
+    secrets: inherit
