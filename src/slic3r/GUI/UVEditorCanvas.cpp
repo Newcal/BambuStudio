@@ -1722,7 +1722,7 @@ wxBitmap pane_icon(wxWindow *win, const std::string &name, int size_dip)
 wxSize drawn_size(const wxBitmap &bmp)
 {
 #ifdef __WXGTK3__
-    return bmp.GetLogicalSize();
+    return bmp.GetScaledSize(); // wxWidgets 3.1 (Bambu Studio) name for 3.2's GetLogicalSize()
 #else
     return ScalableBitmap::GetBmpSize(bmp);
 #endif
