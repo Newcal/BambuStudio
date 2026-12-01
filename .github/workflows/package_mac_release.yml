@@ -4,14 +4,22 @@ name: Package macOS app (dmg + draft release)
 # release. Drafts are only visible to people with write access to the repo; publish it from the
 # Releases page if you ever want it public.
 on:
+  # A push of this file packages the default run below (workflow_dispatch alone only registers
+  # once the file is on the default branch).
+  push:
+    branches:
+      - 'feature/**'
+    paths:
+      - '.github/workflows/package_mac_release.yml'
   workflow_dispatch:
     inputs:
       run_id:
         description: 'Run id of the successful Build fork run'
-        required: true
+        required: false
+        default: '46363888728'
       tag:
         description: 'Release tag'
-        required: true
+        required: false
         default: 'texture-displacement-v1'
 
 permissions:
@@ -26,7 +34,7 @@ jobs:
         uses: actions/download-artifact@v5
         with:
           pattern: BambuStudio_Mac_*
-          run-id: ${{ inputs.run_id }}
+          run-id: ${{ inputs.run_id || '46363888728' }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/dl
 
@@ -67,7 +75,7 @@ jobs:
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || 'texture-displacement-v1' }}
           DMG: ${{ runner.temp }}/BambuStudio_TextureDisplacement_mac_universal.dmg
         run: |
           set -euo pipefail
