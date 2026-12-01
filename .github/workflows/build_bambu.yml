@@ -100,17 +100,35 @@ jobs:
           cmake --version
           ./BuildMac.sh -s -x -a universal -t 10.15 -1
 
+      # Fork: ship a drag-to-Applications .dmg of the app instead of a zip of the whole build folder.
       - name: pack mac app
         if: github.ref != 'refs/heads/main' && (inputs.os == 'macos-15-intel' || inputs.os == 'macos-15' || inputs.os == 'macos-26')
         working-directory: ${{ github.workspace }}
-        run: zip -r BambuStudio_Mac_${{inputs.arch}}_${{ env.ver }}.zip ${{ github.workspace }}/build
+        env:
+          SRC: ${{ github.workspace }}/build
+          DMG: ${{ github.workspace }}/BambuStudio_Mac_${{inputs.arch}}_${{ env.ver }}.dmg
+        run: |
+          set -euo pipefail
+          # Pick the universal app if BuildMac.sh made one, else the first app bundle found.
+          app=$(find "$SRC" -type d -name BambuStudio.app -path '*universal*' -prune | head -1)
+          [ -n "$app" ] || app=$(find "$SRC" -type d -name BambuStudio.app -prune | head -1)
+          [ -n "$app" ] || { echo "BambuStudio.app not found"; exit 1; }
+          echo "App: $app"; lipo -archs "$app/Contents/MacOS/BambuStudio" || true
+          stage="$RUNNER_TEMP/dmg"
+          rm -rf "$stage"; mkdir -p "$stage"
+          ditto "$app" "$stage/BambuStudio.app"
+          # Ad-hoc signature: not notarised, but keeps Apple Silicon happy with the modified bundle.
+          codesign --force --deep --sign - "$stage/BambuStudio.app"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -volname "Bambu Studio (Texture Displacement)" -srcfolder "$stage" -ov -format UDZO "$DMG"
+          ls -lh "$DMG"
 
       - name: Upload artifacts mac
         if: inputs.os == 'macos-15-intel' || inputs.os == 'macos-15' || inputs.os == 'macos-26'
         uses: actions/upload-artifact@v6
         with:
           name: BambuStudio_Mac_${{inputs.arch}}_${{ env.ver }}
-          path: ${{ github.workspace }}/BambuStudio_Mac_${{inputs.arch}}_${{ env.ver }}.zip
+          path: ${{ github.workspace }}/BambuStudio_Mac_${{inputs.arch}}_${{ env.ver }}.dmg
 
   # Windows
       - name: setup MSVC

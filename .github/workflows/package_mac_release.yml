@@ -1,0 +1,80 @@
+name: Package macOS app (dmg + draft release)
+
+# Turns an existing "Build fork" run's macOS artifact into a .dmg and attaches it to a DRAFT
+# release. Drafts are only visible to people with write access to the repo; publish it from the
+# Releases page if you ever want it public.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run id of the successful Build fork run'
+        required: true
+      tag:
+        description: 'Release tag'
+        required: true
+        default: 'texture-displacement-v1'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  package:
+    runs-on: macos-15
+    steps:
+      - name: Download macOS build
+        uses: actions/download-artifact@v5
+        with:
+          pattern: BambuStudio_Mac_*
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/dl
+
+      - name: Unpack
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/dl"
+          find . -maxdepth 3 -type f | head
+          z=$(find . -type f -name 'BambuStudio_Mac_*.zip' | head -1 || true)
+          if [ -n "$z" ]; then unzip -q "$z" -d "$RUNNER_TEMP/x"; else mkdir -p "$RUNNER_TEMP/x" && cp -R . "$RUNNER_TEMP/x"; fi
+
+      - name: Build dmg
+        env:
+          SRC: ${{ runner.temp }}/x
+          DMG: ${{ runner.temp }}/BambuStudio_TextureDisplacement_mac_universal.dmg
+        run: |
+          set -euo pipefail
+          # Pick the universal app if BuildMac.sh made one, else the first app bundle found.
+          app=$(find "$SRC" -type d -name BambuStudio.app -path '*universal*' -prune | head -1)
+          [ -n "$app" ] || app=$(find "$SRC" -type d -name BambuStudio.app -prune | head -1)
+          [ -n "$app" ] || { echo "BambuStudio.app not found"; exit 1; }
+          echo "App: $app"; lipo -archs "$app/Contents/MacOS/BambuStudio" || true
+          stage="$RUNNER_TEMP/dmg"
+          rm -rf "$stage"; mkdir -p "$stage"
+          ditto "$app" "$stage/BambuStudio.app"
+          # Ad-hoc signature: not notarised, but keeps Apple Silicon happy with the modified bundle.
+          codesign --force --deep --sign - "$stage/BambuStudio.app"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -volname "Bambu Studio (Texture Displacement)" -srcfolder "$stage" -ov -format UDZO "$DMG"
+          ls -lh "$DMG"
+
+      - name: Upload dmg artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: BambuStudio_TextureDisplacement_mac_dmg
+          path: ${{ runner.temp }}/BambuStudio_TextureDisplacement_mac_universal.dmg
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          DMG: ${{ runner.temp }}/BambuStudio_TextureDisplacement_mac_universal.dmg
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DMG" --clobber -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$DMG" -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+              --title "Bambu Studio 2.9.2 + Texture Displacement + STEP smoothing" \
+              --notes "Bambu Studio 2.9.2 with OrcaSlicer's Texture Displacement (BumpMesh style) and meshStep style uniform STEP remesh. Universal (Apple Silicon + Intel). Unsigned build: after copying to Applications run: xattr -cr /Applications/BambuStudio.app"
+          fi
