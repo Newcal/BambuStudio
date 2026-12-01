@@ -32963,33 +32963,40 @@ wxArrayString get_all_camera_view_type() {
 // ---- Texture displacement: UV editor window ------------------------------------------------
 // OrcaSlicer docks the UV editor as a wxAUI pane. Bambu Studio's AUI layout hides pane captions,
 // so here it lives in a floating tool window over the main frame instead.
+// Returns the canvas only once the window exists; never builds it. The gizmo calls this while the 3D
+// canvas is mid-frame, and creating a GL canvas there (sharing the context) crashes on macOS. Same
+// contract as OrcaSlicer: show_uv_editor(true) builds the window after the frame.
 UVEditorCanvas* Plater::get_uv_editor_canvas()
 {
-    if (m_uv_editor_frame == nullptr) {
-        m_uv_editor_frame = new wxFrame(wxGetApp().mainframe, wxID_ANY, _L("UV Editor"), wxDefaultPosition,
-                                        wxSize(44 * wxGetApp().em_unit(), 44 * wxGetApp().em_unit()),
-                                        wxDEFAULT_FRAME_STYLE | wxFRAME_TOOL_WINDOW | wxFRAME_FLOAT_ON_PARENT);
-        auto *sizer       = new wxBoxSizer(wxVERTICAL);
-        m_uv_editor_panel = new UVEditorPanel(m_uv_editor_frame);
-        sizer->Add(m_uv_editor_panel, 1, wxEXPAND);
-        m_uv_editor_frame->SetSizer(sizer);
-        wxGetApp().UpdateFrameDarkUI(m_uv_editor_frame);
-        // Closing with the window's own button hides it and tells the gizmo, which would otherwise
-        // simply show it again on its next update.
-        m_uv_editor_frame->Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &evt) {
-            if (evt.CanVeto()) {
-                evt.Veto();
-                m_uv_editor_frame->Hide();
-                if (m_uv_editor_panel != nullptr)
-                    m_uv_editor_panel->canvas()->run_command(UVEditorCanvas::Command::PaneClosed);
-            } else {
-                evt.Skip();
-                m_uv_editor_frame = nullptr;
-                m_uv_editor_panel = nullptr;
-            }
-        });
-    }
     return m_uv_editor_panel != nullptr ? m_uv_editor_panel->canvas() : nullptr;
+}
+
+void Plater::build_uv_editor()
+{
+    if (m_uv_editor_frame != nullptr)
+        return;
+    m_uv_editor_frame = new wxFrame(wxGetApp().mainframe, wxID_ANY, _L("UV Editor"), wxDefaultPosition,
+                                    wxSize(44 * wxGetApp().em_unit(), 44 * wxGetApp().em_unit()),
+                                    wxDEFAULT_FRAME_STYLE | wxFRAME_TOOL_WINDOW | wxFRAME_FLOAT_ON_PARENT);
+    auto *sizer       = new wxBoxSizer(wxVERTICAL);
+    m_uv_editor_panel = new UVEditorPanel(m_uv_editor_frame);
+    sizer->Add(m_uv_editor_panel, 1, wxEXPAND);
+    m_uv_editor_frame->SetSizer(sizer);
+    wxGetApp().UpdateFrameDarkUI(m_uv_editor_frame);
+    // Closing with the window's own button hides it and tells the gizmo, which would otherwise
+    // simply show it again on its next update.
+    m_uv_editor_frame->Bind(wxEVT_CLOSE_WINDOW, [this](wxCloseEvent &evt) {
+        if (evt.CanVeto()) {
+            evt.Veto();
+            m_uv_editor_frame->Hide();
+            if (m_uv_editor_panel != nullptr)
+                m_uv_editor_panel->canvas()->run_command(UVEditorCanvas::Command::PaneClosed);
+        } else {
+            evt.Skip();
+            m_uv_editor_frame = nullptr;
+            m_uv_editor_panel = nullptr;
+        }
+    });
 }
 
 void Plater::show_uv_editor(bool show)
@@ -33000,7 +33007,7 @@ void Plater::show_uv_editor(bool show)
     // the window makes the UV canvas paint into the shared GL context.
     CallAfter([this, show]() {
         if (show)
-            get_uv_editor_canvas();
+            build_uv_editor();
         if (m_uv_editor_frame == nullptr || m_uv_editor_frame->IsShown() == show)
             return;
         m_uv_editor_frame->Show(show);

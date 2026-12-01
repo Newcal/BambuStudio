@@ -35,3 +35,34 @@ jobs:
       arch: ${{ matrix.arch }}
       build-deps-only: false
     secrets: inherit
+
+  # Refresh the .dmg on the (draft) release after every successful build, so the Releases page always
+  # has the latest app. Drafts stay private to people with write access.
+  release:
+    name: Update draft release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: BambuStudio_Mac_*
+          path: dl
+      - name: Upload dmg to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: texture-displacement-v1
+        run: |
+          set -euo pipefail
+          dmg=$(find dl -name '*.dmg' | head -1)
+          [ -n "$dmg" ] || { echo "no dmg in this run"; exit 0; }
+          cp "$dmg" BambuStudio_TextureDisplacement_mac_universal.dmg
+          notes="Bambu Studio 2.9.2 with OrcaSlicer's Texture Displacement (BumpMesh style) and meshStep style uniform STEP remesh. Universal (Apple Silicon + Intel). Built from ${GITHUB_SHA::7}. Unsigned: after copying to Applications run: xattr -cr /Applications/BambuStudio.app"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" BambuStudio_TextureDisplacement_mac_universal.dmg --clobber -R "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --notes "$notes" -R "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" BambuStudio_TextureDisplacement_mac_universal.dmg --draft --target "$GITHUB_SHA" \
+              --title "Bambu Studio 2.9.2 + Texture Displacement + STEP smoothing" --notes "$notes" -R "$GITHUB_REPOSITORY"
+          fi

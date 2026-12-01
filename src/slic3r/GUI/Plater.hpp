@@ -769,6 +769,8 @@ public:
     // Texture displacement UV editor, hosted in a floating tool window (built on first use).
     class UVEditorCanvas* get_uv_editor_canvas();
     void show_uv_editor(bool show);
+    // Builds the UV editor window (outside any GL frame); used by show_uv_editor().
+    void build_uv_editor();
     bool        get_preview_min_max_value_of_option(int index, float &_min, float &_max);
     int         get_gcode_layers_count();
     GLCanvas3D* get_view3D_canvas3D();

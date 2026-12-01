@@ -101,7 +101,9 @@ void GLGizmoPainterBase::render_triangles(const Selection& selection, const std:
     shader->set_uniform("clipping_plane", this->get_clipping_plane_data().clp_dataf);
     ScopeGuard guard([shader]() { if (shader) wxGetApp().unbind_shader(); });
 
-    const ModelObject *mo      = m_c->selection_info()->model_object();
+    const ModelObject *mo      = m_c->selection_info() ? m_c->selection_info()->model_object() : nullptr;
+    if (mo == nullptr)
+        return;
     int                mesh_id = -1;
     int                volume_id = -1;
     for (const ModelVolume* mv : mo->volumes) {
@@ -111,6 +113,9 @@ void GLGizmoPainterBase::render_triangles(const Selection& selection, const std:
 
         ++mesh_id;
         if (std::find(skip.begin(), skip.end(), mv) != skip.end())
+            continue;
+        // Selectors are built on data_changed(); never draw ahead of them.
+        if (mesh_id >= int(m_triangle_selectors.size()) || !m_triangle_selectors[mesh_id])
             continue;
 
         const Transform3d trafo_matrix = get_volume_world_matrix(selection, mo, mv, volume_id);

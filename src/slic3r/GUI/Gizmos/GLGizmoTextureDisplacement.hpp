@@ -288,6 +288,11 @@ protected:
     void        on_render_input_window(float x, float y, float bottom_limit) override;
     std::string on_get_name() const override;
     std::string get_icon_filename(bool is_dark_mode) const override { return "toolbar_texture_displacement.svg"; }
+    // Bambu Studio's painter base leaves it to each paint gizmo to (re)build its triangle selectors
+    // on data_changed(); OrcaSlicer's base does it itself. Without this the selectors never exist.
+    void data_changed(bool is_serializing) override;
+    std::string on_get_name_str() override { return "Texture Displacement"; }
+    std::string get_action_snapshot_name() override { return static_cast<const GLGizmoTextureDisplacement *>(this)->get_action_snapshot_name(); }
     // Never in the assemble view: its toolbar does not offer this gizmo, and every preview here is drawn
     // with the main canvas's instance transform. The base alone would let the keyboard shortcut open it there.
     bool        on_is_activable() const override;
